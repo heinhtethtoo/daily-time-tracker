@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Save, Clock, TrendingUp, Award } from 'lucide-react';
+import { Play, Pause, Save, Clock, TrendingUp } from 'lucide-react';
 import { useTimerStore } from '@/lib/stores/timer-store';
 import { useActivitiesStore } from '@/lib/stores/activities-store';
 import { CATEGORIES, getCategoryById } from '@/constants/categories';
@@ -37,7 +37,7 @@ export default function DashboardPage() {
     setCurrentCategory,
   } = useTimerStore();
 
-  const { activities, addActivity, getTodayActivities, getTotalTrackedTime } = useActivitiesStore();
+  const { addActivity, getTodayActivities, getTotalTrackedTime } = useActivitiesStore();
 
   const [selectedCategory, setSelectedCategory] = useState(currentCategory || 'work');
 
@@ -46,8 +46,10 @@ export default function DashboardPage() {
     if (!isTracking || isPaused || !startTime) return;
 
     const interval = setInterval(() => {
-      const now = new Date();
-      const elapsed = Math.floor((now.getTime() - new Date(startTime).getTime()) / 1000);
+      const now = Date.now();
+      // Handle both Date object and ISO string from persistence
+      const start = typeof startTime === 'string' ? new Date(startTime).getTime() : new Date(startTime).getTime();
+      const elapsed = Math.floor((now - start) / 1000);
       setElapsedTime(elapsed);
     }, 1000);
 
@@ -156,7 +158,7 @@ export default function DashboardPage() {
           <Card className="p-6 text-center bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-2 hover:scale-105 transition-transform">
             <div className="text-3xl mb-2">🔥</div>
             <div className="text-3xl font-bold text-gray-900 dark:text-white">
-              {sessionsCount > 0 ? Math.min(sessionsCount * 2, 100) : 0}%
+              {sessionsCount > 0 ? Math.min(sessionsCount * 10, 100) : 0}%
             </div>
             <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">Productivity</div>
           </Card>
@@ -200,7 +202,7 @@ export default function DashboardPage() {
                     animate={{ opacity: 1 }}
                   >
                     <div
-                      className="w-3 h-3 rounded-full"
+                      className="w-3 h-3 rounded-full animate-pulse"
                       style={{ backgroundColor: activeCategory.color }}
                     />
                     {isPaused ? 'Paused' : 'Tracking...'}
