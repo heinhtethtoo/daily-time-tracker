@@ -10,7 +10,7 @@ export interface Category {
 }
 
 export interface Activity {
-  id: number | string;
+  id: string;
   category: string;
   name: string;
   color: string;

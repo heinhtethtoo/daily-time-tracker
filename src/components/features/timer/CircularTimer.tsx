@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { useTimerStore } from '@/lib/stores/timer-store';
 import { useSettingsStore } from '@/lib/stores/settings-store';
-import { designSystem } from '@/lib/design-system';
 
 interface CircularTimerProps {
   categoryColor?: string;
 }
 
-export function CircularTimer({ categoryColor = designSystem.colors.primary[500] }: CircularTimerProps) {
+export function CircularTimer({ categoryColor = '#6366F1' }: CircularTimerProps) {
   const {
     isTracking,
+    isPaused,
     startTime,
     elapsedTime,
     setElapsedTime,
@@ -35,7 +35,7 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
   const [pomodoroCountLocal, setPomodoroCountLocal] = useState(0);
 
   // Calculate target duration based on Pomodoro mode
-  const getTargetDuration = () => {
+  const getTargetDuration = useCallback(() => {
     if (!isPomodoroEnabled) return null;
 
     if (pomodoroMode === 'work') {
@@ -45,38 +45,63 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
       const isLongBreak = pomodoroCountLocal > 0 && pomodoroCountLocal % pomodoroSessionsBeforeLongBreak === 0;
       return (isLongBreak ? pomodoroLongBreakDuration : pomodoroBreakDuration) * 60;
     }
-  };
+  }, [
+    isPomodoroEnabled,
+    pomodoroMode,
+    pomodoroWorkDuration,
+    pomodoroBreakDuration,
+    pomodoroLongBreakDuration,
+    pomodoroSessionsBeforeLongBreak,
+    pomodoroCountLocal,
+  ]);
 
-  // Play sound notification
-  const playSound = () => {
+  // Play sound notification with error handling
+  const playSound = useCallback(() => {
     if (!enableSounds) return;
 
     try {
-      // Create a simple beep sound using Web Audio API
-      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) {
+        console.warn('Web Audio API not supported');
+        return;
+      }
+
       const audioContext = new AudioContextClass();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
 
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
 
-    oscillator.frequency.value = 800;
-    oscillator.type = 'sine';
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
 
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
 
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.5);
+
+      // Cleanup
+      setTimeout(() => {
+        try {
+          audioContext.close();
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      }, 600);
     } catch (error) {
-      console.warn('Failed to play sound:', error);
+      if (error instanceof DOMException) {
+        console.warn('Audio playback blocked by browser:', error.message);
+      } else {
+        console.warn('Failed to play sound:', error);
+      }
     }
-  };
+  }, [enableSounds]);
 
   // Update elapsed time every second
   useEffect(() => {
-    if (!isTracking || !startTime) return;
+    if (!isTracking || isPaused || !startTime) return;
 
     const interval = setInterval(() => {
       const now = new Date();
@@ -106,7 +131,19 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isTracking, startTime, setElapsedTime, isPomodoroEnabled, pomodoroMode, pomodoroCountLocal]);
+  }, [
+    isTracking,
+    isPaused,
+    startTime,
+    setElapsedTime,
+    isPomodoroEnabled,
+    pomodoroMode,
+    getTargetDuration,
+    playSound,
+    incrementPomodoroCount,
+    setPomodoroMode,
+    setShowBreakDialog,
+  ]);
 
   // Format time display
   const formatTime = (seconds: number) => {
@@ -162,11 +199,11 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
           stroke="currentColor"
           strokeWidth="12"
           fill="none"
-          className="text-muted/20"
+          className="text-gray-200 dark:text-gray-700"
         />
 
         {/* Animated progress circle */}
-        {isTracking && (
+        {isTracking && !isPaused && (
           <motion.circle
             cx="160"
             cy="160"
@@ -189,7 +226,7 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
         )}
 
         {/* Breathing animation when tracking */}
-        {isTracking && (
+        {isTracking && !isPaused && (
           <motion.circle
             cx="160"
             cy="160"
@@ -215,7 +252,7 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
       <motion.div
         className="absolute inset-0 flex flex-col items-center justify-center"
         animate={
-          isTracking
+          isTracking && !isPaused
             ? {
                 scale: [1, 1.02, 1],
               }
@@ -223,7 +260,7 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
         }
         transition={{
           duration: 3,
-          repeat: isTracking ? Infinity : 0,
+          repeat: (isTracking && !isPaused) ? Infinity : 0,
           ease: 'easeInOut',
         }}
       >
@@ -234,11 +271,11 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
 
         {/* Sub time (seconds when in hour mode) */}
         {time.sub && (
-          <div className="text-3xl font-mono text-muted-foreground mt-1">{time.sub}</div>
+          <div className="text-3xl font-mono text-gray-600 dark:text-gray-400 mt-1">{time.sub}</div>
         )}
 
         {/* Unit label / Pomodoro mode indicator */}
-        <div className="text-sm text-muted-foreground uppercase tracking-wider mt-2">
+        <div className="text-sm text-gray-600 dark:text-gray-400 uppercase tracking-wider mt-2">
           {isTracking
             ? isPomodoroEnabled
               ? pomodoroMode === 'work'
@@ -250,13 +287,13 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
 
         {/* Pomodoro session count */}
         {isPomodoroEnabled && isTracking && pomodoroMode === 'work' && pomodoroCountLocal > 0 && (
-          <div className="text-xs text-muted-foreground mt-1">
+          <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">
             Session {pomodoroCountLocal + 1}
           </div>
         )}
 
         {/* Pulse indicator */}
-        {isTracking && (
+        {isTracking && !isPaused && (
           <motion.div
             className="w-3 h-3 rounded-full mt-4"
             style={{ backgroundColor: categoryColor }}
@@ -271,9 +308,16 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
             }}
           />
         )}
+
+        {/* Paused indicator */}
+        {isTracking && isPaused && (
+          <div className="mt-4 text-sm text-orange-600 dark:text-orange-400 font-semibold">
+            ⏸️ Paused
+          </div>
+        )}
       </motion.div>
 
-      {/* Idle state message - moved outside circle */}
+      {/* Idle state message */}
       {!isTracking && (
         <motion.div
           className="absolute -bottom-16 left-1/2 -translate-x-1/2 text-center px-6 w-full"
@@ -281,7 +325,7 @@ export function CircularTimer({ categoryColor = designSystem.colors.primary[500]
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          <p className="text-sm text-muted-foreground">Select a category below to start tracking</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Select a category to start tracking</p>
         </motion.div>
       )}
     </div>

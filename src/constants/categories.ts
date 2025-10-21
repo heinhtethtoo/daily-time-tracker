@@ -1,61 +1,80 @@
 import { Category } from '@/types/tracker';
-import { designSystem } from '@/lib/design-system';
 
-export const CATEGORIES: Category[] = [
+// Emoji-based category system for clean, modern UI
+export const CATEGORIES = [
   {
     id: 'work',
     name: 'Work',
-    color: designSystem.colors.categories.work.main,
-    bgColor: designSystem.colors.categories.work.light,
-    iconColor: designSystem.colors.categories.work.accent,
+    emoji: '💼',
+    color: '#4F46E5',
+    bgColor: '#EEF2FF',
+    iconColor: '#4338CA',
   },
   {
     id: 'personal',
     name: 'Personal',
-    color: designSystem.colors.categories.personal.main,
-    bgColor: designSystem.colors.categories.personal.light,
-    iconColor: designSystem.colors.categories.personal.accent,
+    emoji: '🏠',
+    color: '#10B981',
+    bgColor: '#ECFDF5',
+    iconColor: '#047857',
   },
   {
     id: 'learning',
     name: 'Learning',
-    color: designSystem.colors.categories.learning.main,
-    bgColor: designSystem.colors.categories.learning.light,
-    iconColor: designSystem.colors.categories.learning.accent,
+    emoji: '📚',
+    color: '#F59E0B',
+    bgColor: '#FFFBEB',
+    iconColor: '#B45309',
   },
   {
     id: 'spiritual',
     name: 'Spiritual',
-    color: designSystem.colors.categories.spiritual.main,
-    bgColor: designSystem.colors.categories.spiritual.light,
-    iconColor: designSystem.colors.categories.spiritual.accent,
+    emoji: '🧘',
+    color: '#8B5CF6',
+    bgColor: '#F5F3FF',
+    iconColor: '#6D28D9',
   },
   {
     id: 'business',
     name: 'Business',
-    color: designSystem.colors.categories.business.main,
-    bgColor: designSystem.colors.categories.business.light,
-    iconColor: designSystem.colors.categories.business.accent,
+    emoji: '📈',
+    color: '#EF4444',
+    bgColor: '#FEF2F2',
+    iconColor: '#B91C1C',
   },
   {
     id: 'health',
     name: 'Health',
-    color: designSystem.colors.categories.health.main,
-    bgColor: designSystem.colors.categories.health.light,
-    iconColor: designSystem.colors.categories.health.accent,
+    emoji: '🏃',
+    color: '#EC4899',
+    bgColor: '#FDF2F8',
+    iconColor: '#BE185D',
   },
   {
     id: 'planning',
     name: 'Planning',
-    color: designSystem.colors.categories.planning.main,
-    bgColor: designSystem.colors.categories.planning.light,
-    iconColor: designSystem.colors.categories.planning.accent,
+    emoji: '📅',
+    color: '#06B6D4',
+    bgColor: '#ECFEFF',
+    iconColor: '#0E7490',
   },
   {
     id: 'break',
     name: 'Break',
-    color: designSystem.colors.categories.break.main,
-    bgColor: designSystem.colors.categories.break.light,
-    iconColor: designSystem.colors.categories.break.accent,
-  }
-];
+    emoji: '☕',
+    color: '#6B7280',
+    bgColor: '#F3F4F6',
+    iconColor: '#4B5563',
+  },
+] as const;
+
+// Helper function to get category by ID
+export function getCategoryById(id: string) {
+  return CATEGORIES.find(cat => cat.id === id) || CATEGORIES[0];
+}
+
+// Helper function to get category color
+export function getCategoryColor(id: string) {
+  const category = getCategoryById(id);
+  return category.color;
+}

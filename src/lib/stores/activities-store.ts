@@ -9,8 +9,8 @@ interface ActivitiesState {
 
   // Actions
   addActivity: (activity: Activity) => void;
-  updateActivity: (id: number, updates: Partial<Activity>) => void;
-  removeActivity: (id: number) => void;
+  updateActivity: (id: string, updates: Partial<Activity>) => void;
+  removeActivity: (id: string) => void;
   clearTodayActivities: () => void;
   clearAllActivities: () => void;
   archiveActivitiesByDate: (dateStr: string, activities: Activity[]) => void;
@@ -18,7 +18,7 @@ interface ActivitiesState {
 
   // Computed
   getTodayActivities: () => Activity[];
-  getActivityById: (id: number) => Activity | undefined;
+  getActivityById: (id: string) => Activity | undefined;
   getActivitiesByDate: (date: Date) => Activity[];
   getInProgressActivity: () => Activity | undefined;
   getArchivedDays: () => string[];
