@@ -45,10 +45,10 @@ export function IdleDetectionDialog({
           </DialogTitle>
 
           <p className="text-center text-gray-500">
-            You've been inactive for{' '}
+            You&apos;ve been inactive for{' '}
             <span className="font-medium text-gray-700">{idleMinutes}</span>{' '}
             {idleMinutes === 1 ? 'minute' : 'minutes'} while tracking{' '}
-            <span className="font-medium text-gray-700">"{activityName}"</span>.
+            <span className="font-medium text-gray-700">&quot;{activityName}&quot;</span>.
           </p>
         </DialogHeader>
 

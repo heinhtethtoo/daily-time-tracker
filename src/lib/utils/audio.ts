@@ -17,7 +17,7 @@ let audioContext: AudioContext | null = null;
 export function initAudioContext(): AudioContext | null {
   if (!audioContext) {
     try {
-      audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     } catch (error) {
       console.error('Web Audio API is not supported:', error);
       return null;
@@ -141,7 +141,7 @@ export function vibrate(pattern: number | number[]) {
  */
 export function isAudioSupported(): boolean {
   return typeof window !== 'undefined' &&
-         ('AudioContext' in window || 'webkitAudioContext' in (window as any));
+         ('AudioContext' in window || 'webkitAudioContext' in (window as unknown as { webkitAudioContext?: typeof AudioContext }));
 }
 
 /**

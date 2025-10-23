@@ -75,10 +75,10 @@ export function AnalyticsTab() {
         acc[activity.category].ratings.push(activity.rating);
       }
       return acc;
-    }, {} as Record<string, any>);
+    }, {} as Record<string, { name: string; duration: number; count: number; avgRating: number; ratings: number[] }>);
 
     // Calculate average ratings
-    Object.values(categoryBreakdown).forEach((cat: any) => {
+    Object.values(categoryBreakdown).forEach((cat) => {
       if (cat.ratings.length > 0) {
         cat.avgRating = cat.ratings.reduce((a: number, b: number) => a + b, 0) / cat.ratings.length;
       }

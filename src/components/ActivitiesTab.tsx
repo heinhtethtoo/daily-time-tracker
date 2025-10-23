@@ -152,7 +152,7 @@ export const ActivitiesTab: React.FC<ActivitiesTabProps> = ({
             {activities.filter(a => !a.inProgress).length}
             <span className="text-sm font-semibold ml-1">tasks</span>
           </div>
-          <div className="mt-1 text-xs opacity-80">You're on fire! 🌟</div>
+          <div className="mt-1 text-xs opacity-80">You&apos;re on fire! 🌟</div>
         </div>
 
         {/* Break Time Card */}

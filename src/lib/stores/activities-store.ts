@@ -157,7 +157,7 @@ export const useActivitiesStore = create<ActivitiesState>()(
       // Get category summary for today
       getCategorySummary: () => {
         const todayActivities = get().getTodayActivities().filter((a) => !a.inProgress);
-        const summary: Record<string, any> = {};
+        const summary: Record<string, { category: string; name: string; color: string; totalSeconds: number; count: number }> = {};
 
         todayActivities.forEach((activity) => {
           if (!summary[activity.category]) {
@@ -179,7 +179,7 @@ export const useActivitiesStore = create<ActivitiesState>()(
           0
         );
 
-        return Object.values(summary).map((cat: any) => ({
+        return Object.values(summary).map((cat) => ({
           ...cat,
           percentage: totalTime > 0 ? ((cat.totalSeconds / totalTime) * 100).toFixed(1) : '0.0',
         }));

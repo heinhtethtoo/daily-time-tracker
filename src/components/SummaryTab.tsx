@@ -14,7 +14,7 @@ interface SummaryTabProps {
 export const SummaryTab: React.FC<SummaryTabProps> = ({ activities, getTotalTrackedTime }) => {
   const getCategorySummary = () => {
     const completedActivities = activities.filter(a => !a.inProgress);
-    const summary: Record<string, any> = {};
+    const summary: Record<string, { totalSeconds: number; count: number; color: string; name: string }> = {};
 
     completedActivities.forEach(activity => {
       if (!summary[activity.category]) {

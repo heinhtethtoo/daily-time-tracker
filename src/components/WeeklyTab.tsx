@@ -34,7 +34,7 @@ export const WeeklyTab: React.FC<WeeklyTabProps> = ({
 
   const getCategorySummaryForDay = (dayActivities: Activity[]) => {
     const completedActivities = dayActivities.filter(a => !a.inProgress);
-    const summary: Record<string, any> = {};
+    const summary: Record<string, { totalSeconds: number; count: number; color: string; name: string }> = {};
 
     completedActivities.forEach(activity => {
       if (!summary[activity.category]) {

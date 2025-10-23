@@ -47,7 +47,7 @@ export function BreakSelectionDialog({
           </DialogTitle>
 
           <p className="text-center text-gray-600">
-            You've completed a 25-minute work session. Choose your break
+            You&apos;ve completed a 25-minute work session. Choose your break
             duration:
           </p>
 

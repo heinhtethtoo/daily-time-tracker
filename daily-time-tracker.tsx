@@ -6,15 +6,15 @@ const DailyTimeTracker = () => {
   const [isTracking, setIsTracking] = useState(false);
   const [currentCategory, setCurrentCategory] = useState('');
   const [activityName, setActivityName] = useState('');
-  const [startTime, setStartTime] = useState(null);
+  const [startTime, setStartTime] = useState<Date | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [timerInterval, setTimerInterval] = useState(null);
+  const [timerInterval, setTimerInterval] = useState<NodeJS.Timeout | null>(null);
   
   // Pomodoro related states
   const [isPomodoroEnabled, setIsPomodoroEnabled] = useState(false);
   const [pomodoroMode, setPomodoroMode] = useState('work'); // 'work' or 'break'
   const [pomodoroCount, setPomodoroCount] = useState(0);
-  const [wakeLock, setWakeLock] = useState(null);
+  const [wakeLock, setWakeLock] = useState<WakeLockSentinel | null>(null);
   const [isWakeLockSupported, setIsWakeLockSupported] = useState(false);
   const [breakDuration, setBreakDuration] = useState(5); // 5 min as default break time
   const [totalBreakTime, setTotalBreakTime] = useState(0); // Track total break time
@@ -22,19 +22,19 @@ const DailyTimeTracker = () => {
   const [isBreakTracked, setIsBreakTracked] = useState(false); // Flag to track if break is already added to stats
   
   // Audio context for sound
-  const audioContextRef = useRef(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   
   // State for completed activities
-  const [activities, setActivities] = useState([]);
-  
+  const [activities, setActivities] = useState<{ id: number; category: string; name: string; color: string; startTime: Date; timestamp: number; inProgress: boolean; isPomodoroEnabled?: boolean; [key: string]: unknown }[]>([]);
+
   // State for archived activities (reset days)
-  const [archivedActivities, setArchivedActivities] = useState({});
+  const [archivedActivities, setArchivedActivities] = useState<Record<string, unknown>>({});
   
   // State for active tab (activities, summary, or weekly)
   const [activeTab, setActiveTab] = useState('activities');
   
   // State for selected archived day in weekly view
-  const [selectedDay, setSelectedDay] = useState(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   
   // State for current time display
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -62,7 +62,7 @@ const DailyTimeTracker = () => {
   const [showBreakDialog, setShowBreakDialog] = useState(false);
   
   // Reference to the active activity
-  const activeActivityRef = useRef(null);
+  const activeActivityRef = useRef<{ id: number; category: string; name: string; color: string; startTime: Date; timestamp: number; inProgress: boolean; isPomodoroEnabled: boolean; [key: string]: unknown } | null>(null);
   
   // Predefined categories with enhanced colors
   const categories = [
@@ -87,7 +87,7 @@ const DailyTimeTracker = () => {
     const initAudio = () => {
       if (!audioContextRef.current) {
         try {
-          audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+          audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
         } catch (error) {
           console.error("Web Audio API is not supported in this browser:", error);
         }
@@ -114,7 +114,7 @@ const DailyTimeTracker = () => {
   const playSpiritualTone = (frequency = 432, duration = 1.5, volume = 0.3) => {
     try {
       if (!audioContextRef.current) {
-        audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+        audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       }
       
       const audioContext = audioContextRef.current;
@@ -168,7 +168,8 @@ const DailyTimeTracker = () => {
       
       return lock;
     } catch (err) {
-      console.error(`Wake Lock request failed: ${err.name}, ${err.message}`);
+      const error = err instanceof Error ? err : new Error(String(err));
+      console.error(`Wake Lock request failed: ${error.name}, ${error.message}`);
       return null;
     }
   };
@@ -180,7 +181,8 @@ const DailyTimeTracker = () => {
         await wakeLock.release();
         setWakeLock(null);
       } catch (err) {
-        console.error(`Wake Lock release failed: ${err.name}, ${err.message}`);
+        const error = err instanceof Error ? err : new Error(String(err));
+        console.error(`Wake Lock release failed: ${error.name}, ${error.message}`);
       }
     }
   };
@@ -200,7 +202,7 @@ const DailyTimeTracker = () => {
       // Calculate elapsed time based on current time and start time
       const updateTimerBasedOnSystemTime = () => {
         const now = new Date();
-        const elapsed = Math.floor((now - startTime) / 1000);
+        const elapsed = Math.floor((now.getTime() - startTime.getTime()) / 1000);
         setElapsedTime(elapsed);
         
         // Check for Pomodoro intervals if enabled
@@ -321,14 +323,14 @@ const DailyTimeTracker = () => {
       const storedActivities = JSON.parse(localStorage.getItem('timeTrackerActivities') || '[]');
       
       // Convert date strings back to Date objects
-      const processedActivities = storedActivities.map(activity => ({
+      const processedActivities = storedActivities.map((activity: { startTime: string; endTime?: string | null; [key: string]: unknown }) => ({
         ...activity,
         startTime: new Date(activity.startTime),
         endTime: activity.endTime ? new Date(activity.endTime) : null
       }));
       
       // Check if there's an in-progress activity
-      const inProgressActivity = processedActivities.find(a => a.inProgress);
+      const inProgressActivity = processedActivities.find((a: { inProgress?: boolean; [key: string]: unknown }) => a.inProgress);
       
       if (inProgressActivity) {
         // Resume tracking
@@ -345,10 +347,10 @@ const DailyTimeTracker = () => {
       const storedArchivedActivities = JSON.parse(localStorage.getItem('timeTrackerArchivedActivities') || '{}');
       
       // Process all archived days
-      const processedArchivedActivities = {};
-      
-      Object.keys(storedArchivedActivities).forEach(day => {
-        processedArchivedActivities[day] = storedArchivedActivities[day].map(activity => ({
+      const processedArchivedActivities: Record<string, unknown[]> = {};
+
+      Object.keys(storedArchivedActivities).forEach((day: string) => {
+        processedArchivedActivities[day] = (storedArchivedActivities as Record<string, { startTime: string; endTime?: string | null; [key: string]: unknown }[]>)[day].map((activity: { startTime: string; endTime?: string | null; [key: string]: unknown }) => ({
           ...activity,
           startTime: new Date(activity.startTime),
           endTime: activity.endTime ? new Date(activity.endTime) : null
@@ -405,7 +407,7 @@ const DailyTimeTracker = () => {
   };
   
   // Function to handle break completion and selection
-  const handleBreakSelection = (minutes) => {
+  const handleBreakSelection = (minutes: number) => {
     setShowBreakDialog(false);
     
     if (minutes === 0) {
@@ -474,7 +476,7 @@ const DailyTimeTracker = () => {
   };
   
   // Format time as HH:MM:SS
-  const formatTime = (seconds) => {
+  const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
@@ -495,7 +497,7 @@ const DailyTimeTracker = () => {
     const endTime = new Date();
     
     // Calculate duration based on the current system time and start time
-    const durationInSeconds = Math.floor((endTime - new Date(inProgressActivity.startTime)) / 1000);
+    const durationInSeconds = Math.floor((endTime.getTime() - new Date(inProgressActivity.startTime).getTime()) / 1000);
     
     // Use the activity name from completion details if provided, otherwise keep the temporary name
     const activityNameToUse = activityName.trim() ? activityName : inProgressActivity.name;
@@ -542,7 +544,7 @@ const DailyTimeTracker = () => {
   };
   
   // Handle idle time confirmation
-  const handleIdleTime = (keepTracking) => {
+  const handleIdleTime = (keepTracking: boolean) => {
     setShowIdleAlert(false);
     
     if (!keepTracking) {
@@ -637,7 +639,7 @@ const DailyTimeTracker = () => {
   };
   
   // Delete specific day function (without archiving)
-  const deleteDay = (dateStr) => {
+  const deleteDay = (dateStr: string) => {
     try {
       // Filter out the activities from the specific date
       const updatedActivities = [...activities].filter(activity => {
@@ -674,7 +676,7 @@ const DailyTimeTracker = () => {
       const allActivities = [...activities];
       
       // Group activities by date
-      const groupedActivities = {};
+      const groupedActivities: Record<string, unknown[]> = {};
       
       allActivities.forEach(activity => {
         const activityDate = new Date(activity.startTime);
@@ -735,11 +737,11 @@ const DailyTimeTracker = () => {
   const getTotalTrackedTime = () => {
     const completed = activities
       .filter(a => !a.inProgress)
-      .reduce((total, activity) => total + activity.durationInSeconds, 0);
+      .reduce((total, activity) => total + (typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0), 0);
     
     // Add current activity time if tracking
     if (isTracking && startTime) {
-      const currentDuration = Math.floor((new Date() - startTime) / 1000);
+      const currentDuration = Math.floor((new Date().getTime() - startTime.getTime()) / 1000);
       return completed + currentDuration;
     }
     
@@ -760,15 +762,16 @@ const DailyTimeTracker = () => {
     let untrackedSeconds = breakSeconds;
     
     // Sort activities by start time
-    const sortedActivities = [...completedActivities].sort((a, b) => a.startTime - b.startTime);
+    const sortedActivities = [...completedActivities].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
     
     // Find gaps between activities
     for (let i = 1; i < sortedActivities.length; i++) {
-      const previousEndTime = sortedActivities[i-1].endTime.getTime();
+      const prevActivity = sortedActivities[i-1];
+      const prevEndTime = prevActivity.endTime && prevActivity.endTime instanceof Date ? prevActivity.endTime.getTime() : 0;
       const currentStartTime = sortedActivities[i].startTime.getTime();
-      
-      if (currentStartTime > previousEndTime) {
-        untrackedSeconds += Math.floor((currentStartTime - previousEndTime) / 1000);
+
+      if (prevEndTime && currentStartTime > prevEndTime) {
+        untrackedSeconds += Math.floor((currentStartTime - prevEndTime) / 1000);
       }
     }
     
@@ -780,24 +783,28 @@ const DailyTimeTracker = () => {
     // Only consider completed activities
     const completedActivities = activities.filter(a => !a.inProgress);
     
-    const summary = {};
+    const summary: Record<string, { totalSeconds: number; count: number; color: string; name: string }> = {};
     
     completedActivities.forEach(activity => {
-      if (!summary[activity.category]) {
-        summary[activity.category] = {
+      const category = activity.category || 'unknown';
+      const color = typeof activity.color === 'string' ? activity.color : '#000000';
+      const name = typeof activity.name === 'string' ? activity.name : category;
+
+      if (!summary[category]) {
+        summary[category] = {
           totalSeconds: 0,
           count: 0,
-          color: activity.color,
-          name: categories.find(cat => cat.id === activity.category)?.name || activity.category
+          color: color,
+          name: categories.find(cat => cat.id === category)?.name || name
         };
       }
-      
-      summary[activity.category].totalSeconds += activity.durationInSeconds;
-      summary[activity.category].count += 1;
+
+      summary[category].totalSeconds += typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0;
+      summary[category].count += 1;
     });
     
     // Calculate total time for percentage
-    const totalTime = completedActivities.reduce((sum, activity) => sum + activity.durationInSeconds, 0);
+    const totalTime = completedActivities.reduce((sum, activity) => sum + (typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0), 0);
     
     return Object.entries(summary).map(([category, data]) => ({
       category,
@@ -820,13 +827,13 @@ const DailyTimeTracker = () => {
   };
   
   // Format a date to readable format
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   };
   
   // Get day of week from date string
-  const getDayOfWeek = (dateString) => {
+  const getDayOfWeek = (dateString: string) => {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const date = new Date(dateString);
     return days[date.getDay()];
@@ -845,45 +852,49 @@ const DailyTimeTracker = () => {
   };
   
   // Get activities for a specific day
-  const getActivitiesForDay = (dayKey) => {
+  const getActivitiesForDay = (dayKey: string) => {
     return archivedActivities[dayKey] || [];
   };
   
   // Get all days that have archived activities sorted by date (newest first)
   const getArchivedDays = () => {
-    return Object.keys(archivedActivities).sort((a, b) => new Date(b) - new Date(a));
+    return Object.keys(archivedActivities).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
   };
   
   // Calculate total tracked time for a specific day's activities
-  const getTotalTrackedTimeForDay = (activities) => {
+  const getTotalTrackedTimeForDay = (activities: { inProgress?: boolean; durationInSeconds?: unknown; [key: string]: unknown }[]) => {
     return activities
       .filter(a => !a.inProgress)
-      .reduce((total, activity) => total + activity.durationInSeconds, 0);
+      .reduce((total, activity) => total + (typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0), 0);
   };
   
   // Group activities by category for a specific day
-  const getCategorySummaryForDay = (activities) => {
+  const getCategorySummaryForDay = (activities: { inProgress?: boolean; category?: string; color?: string; name?: string; durationInSeconds?: unknown; [key: string]: unknown }[]) => {
     // Only consider completed activities
     const completedActivities = activities.filter(a => !a.inProgress);
     
-    const summary = {};
+    const summary: Record<string, { totalSeconds: number; count: number; color: string; name: string }> = {};
     
     completedActivities.forEach(activity => {
-      if (!summary[activity.category]) {
-        summary[activity.category] = {
+      const category = activity.category || 'unknown';
+      const color = typeof activity.color === 'string' ? activity.color : '#000000';
+      const name = typeof activity.name === 'string' ? activity.name : category;
+
+      if (!summary[category]) {
+        summary[category] = {
           totalSeconds: 0,
           count: 0,
-          color: activity.color,
-          name: categories.find(cat => cat.id === activity.category)?.name || activity.category
+          color: color,
+          name: categories.find(cat => cat.id === category)?.name || name
         };
       }
-      
-      summary[activity.category].totalSeconds += activity.durationInSeconds;
-      summary[activity.category].count += 1;
+
+      summary[category].totalSeconds += typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0;
+      summary[category].count += 1;
     });
     
     // Calculate total time for percentage
-    const totalTime = completedActivities.reduce((sum, activity) => sum + activity.durationInSeconds, 0);
+    const totalTime = completedActivities.reduce((sum, activity) => sum + (typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0), 0);
     
     return Object.entries(summary).map(([category, data]) => ({
       category,
@@ -1037,7 +1048,7 @@ const DailyTimeTracker = () => {
               ) : (
                 <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
                   {[...activities]
-                    .sort((a, b) => b.startTime - a.startTime)
+                    .sort((a, b) => b.startTime.getTime() - a.startTime.getTime())
                     .map(activity => (
                       <ActivityItem 
                         key={activity.id}
@@ -1336,7 +1347,7 @@ const DailyTimeTracker = () => {
                 <div className="text-sm text-gray-500 mb-1">Average Rating</div>
                 <div className="text-2xl font-bold flex items-center">
                   {activities.filter(a => !a.inProgress).length > 0 
-                    ? (activities.filter(a => !a.inProgress).reduce((sum, act) => sum + act.rating, 0) / activities.filter(a => !a.inProgress).length).toFixed(1)
+                    ? (activities.filter(a => !a.inProgress).reduce((sum, act) => sum + (typeof act.rating === 'number' ? act.rating : 0), 0) / activities.filter(a => !a.inProgress).length).toFixed(1)
                     : "N/A"}
                   {activities.filter(a => !a.inProgress).length > 0 && (
                     <Star size={20} className="ml-1 text-yellow-500" fill="currentColor" />
@@ -1405,7 +1416,7 @@ const DailyTimeTracker = () => {
               <div className="space-y-3">
                 {[...activities]
                   .filter(a => !a.inProgress)
-                  .sort((a, b) => a.startTime - b.startTime)
+                  .sort((a, b) => a.startTime.getTime() - b.startTime.getTime())
                   .map((activity, index) => (
                     <div key={activity.id} className="flex">
                       {/* Time column */}
@@ -1434,38 +1445,41 @@ const DailyTimeTracker = () => {
                           <div className="font-medium">
                             {activity.name} <span className="text-gray-500">({categories.find(cat => cat.id === activity.category)?.name})</span>
                             <span className="text-sm font-normal text-gray-500 ml-2">
-                              ({formatTime(activity.durationInSeconds)})
+                              ({formatTime(typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0)})
                             </span>
-                            {activity.isPomodoroEnabled && activity.pomodorosCompleted > 0 && (
+                            {activity.isPomodoroEnabled && typeof activity.pomodorosCompleted === 'number' && activity.pomodorosCompleted > 0 && (
                               <span className="ml-2 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
                                 {activity.pomodorosCompleted} 🍅
                               </span>
                             )}
                           </div>
                           
-                          {activity.description && (
+                          {typeof activity.description === 'string' && activity.description && (
                             <div className="text-sm mt-1">{activity.description}</div>
                           )}
                           
-                          {activity.accomplishments && (
+                          {typeof activity.accomplishments === 'string' && activity.accomplishments && (
                             <div className="text-sm text-gray-600 mt-1">
                               ✓ {activity.accomplishments}
                             </div>
                           )}
                           
                           <div className="flex items-center mt-1">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star 
-                                key={star} 
-                                size={14} 
-                                className={`${
-                                  star <= activity.rating 
-                                    ? 'text-yellow-500' 
-                                    : 'text-gray-300'
-                                }`}
-                                fill={star <= activity.rating ? 'currentColor' : 'none'}
-                              />
-                            ))}
+                            {[1, 2, 3, 4, 5].map((star) => {
+                              const rating = typeof activity.rating === 'number' ? activity.rating : 0;
+                              return (
+                                <Star
+                                  key={star}
+                                  size={14}
+                                  className={`${
+                                    star <= rating
+                                      ? 'text-yellow-500'
+                                      : 'text-gray-300'
+                                  }`}
+                                  fill={star <= rating ? 'currentColor' : 'none'}
+                                />
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1500,7 +1514,7 @@ const DailyTimeTracker = () => {
                       </p>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {getArchivedDays().map(day => {
-                          const dayActivities = archivedActivities[day];
+                          const dayActivities = (archivedActivities[day] || []) as { inProgress?: boolean; [key: string]: unknown }[];
                           const totalTime = getTotalTrackedTimeForDay(dayActivities);
                           const activitiesCount = dayActivities.filter(a => !a.inProgress).length;
                           
@@ -1590,7 +1604,7 @@ const DailyTimeTracker = () => {
                         <div className="bg-gray-50 rounded-lg p-4">
                           <div className="text-sm text-gray-500 mb-1">Total Time Tracked</div>
                           <div className="text-2xl font-bold">
-                            {formatTime(getTotalTrackedTimeForDay(archivedActivities[selectedDay]))}
+                            {formatTime(getTotalTrackedTimeForDay((archivedActivities[selectedDay] || []) as { inProgress?: boolean; durationInSeconds?: unknown; [key: string]: unknown }[]))}
                           </div>
                         </div>
                         
@@ -1605,7 +1619,7 @@ const DailyTimeTracker = () => {
                           <div className="text-sm text-gray-500 mb-1">Average Rating</div>
                           <div className="text-2xl font-bold flex items-center">
                             {archivedActivities[selectedDay].filter(a => !a.inProgress).length > 0 
-                              ? (archivedActivities[selectedDay].filter(a => !a.inProgress).reduce((sum, act) => sum + act.rating, 0) / archivedActivities[selectedDay].filter(a => !a.inProgress).length).toFixed(1)
+                              ? (archivedActivities[selectedDay].filter(a => !a.inProgress).reduce((sum, act) => sum + (typeof act.rating === 'number' ? act.rating : 0), 0) / archivedActivities[selectedDay].filter(a => !a.inProgress).length).toFixed(1)
                               : "N/A"}
                             {archivedActivities[selectedDay].filter(a => !a.inProgress).length > 0 && (
                               <Star size={20} className="ml-1 text-yellow-500" fill="currentColor" />
@@ -1662,7 +1676,7 @@ const DailyTimeTracker = () => {
                       
                       <div className="space-y-3">
                         {[...archivedActivities[selectedDay]]
-                          .sort((a, b) => a.startTime - b.startTime)
+                          .sort((a, b) => a.startTime.getTime() - b.startTime.getTime())
                           .map(activity => (
                             <ActivityItem 
                               key={activity.id}
@@ -2012,7 +2026,7 @@ const ActivityItem = ({ activity, categoryName, formatTime }) => {
             </div>
             <div className="font-medium text-gray-800 flex items-center">
               {activity.name || categoryName}
-              {activity.isPomodoroEnabled && activity.pomodorosCompleted > 0 && (
+              {activity.isPomodoroEnabled && typeof activity.pomodorosCompleted === 'number' && activity.pomodorosCompleted > 0 && (
                 <span className="ml-2 text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full">
                   {activity.pomodorosCompleted} 🍅
                 </span>
@@ -2029,7 +2043,7 @@ const ActivityItem = ({ activity, categoryName, formatTime }) => {
             </span>
           ) : (
             <div className="text-sm font-medium text-gray-700 mr-3">
-              {formatTime(activity.durationInSeconds)}
+              {formatTime(typeof activity.durationInSeconds === 'number' ? activity.durationInSeconds : 0)}
             </div>
           )}
           

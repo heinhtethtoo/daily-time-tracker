@@ -131,7 +131,7 @@ export function AchievementShowcase() {
           >
             <div className="text-4xl mb-2">🎉</div>
             <p className="text-sm font-bold text-yellow-700 dark:text-yellow-300">Perfect Score!</p>
-            <p className="text-xs text-muted-foreground">You've unlocked all achievements!</p>
+            <p className="text-xs text-muted-foreground">You&apos;ve unlocked all achievements!</p>
           </motion.div>
         )}
       </CardContent>

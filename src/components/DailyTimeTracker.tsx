@@ -493,7 +493,7 @@ export default function DailyTimeTracker() {
 
   // Calculate untracked time
   const getUntrackedTime = () => {
-    let breakSeconds = totalBreakTime;
+    const breakSeconds = totalBreakTime;
 
     if (activities.length < 2 && totalBreakTime === 0) return 0;
 

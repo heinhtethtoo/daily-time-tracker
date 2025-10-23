@@ -168,7 +168,7 @@ export function AchievementGrid() {
             <div className="text-4xl mb-2">🏆</div>
             <h4 className="text-lg font-bold mb-1">Achievement Master!</h4>
             <p className="text-sm text-muted-foreground">
-              You've unlocked all achievements! You're a productivity legend!
+              You&apos;ve unlocked all achievements! You&apos;re a productivity legend!
             </p>
           </motion.div>
         )}
